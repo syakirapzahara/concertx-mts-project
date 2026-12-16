@@ -13,6 +13,7 @@ import com.concertx.app.model.Concert
 import com.concertx.app.util.Formats
 import com.concertx.app.util.ImageResolver
 import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.LatLng
@@ -20,10 +21,11 @@ import com.google.android.gms.maps.model.MarkerOptions
 
 /**
  * Concert Detail Page.
- * Shows full concert details, a Google Map with a marker at the venue's
- * latitude/longitude, and a buy form. The Buy button starts disabled and is
- * enabled only when a valid quantity is entered; buying validates stock,
- * inserts the transaction, decrements stock, and shows a success Toast.
+ * Shows full concert details, a Google Map with a marker named after the venue
+ * at the concert's latitude/longitude, and a ticket purchase form. The Buy
+ * button starts disabled and becomes enabled once a valid quantity is entered;
+ * purchasing validates stock, atomically inserts the transaction and decrements
+ * stock in SQLite, and shows a Toast confirmation.
  */
 class ConcertDetailActivity : AppCompatActivity(), OnMapReadyCallback {
 
@@ -56,7 +58,7 @@ class ConcertDetailActivity : AppCompatActivity(), OnMapReadyCallback {
     }
 
     private fun bind(c: Concert) {
-        binding.ivPoster.setImageResource(ImageResolver.posterResId(this, c.image))
+        ImageResolver.loadPoster(binding.ivPoster, c.image)
         binding.tvTitle.text = c.title
         binding.tvArtist.text = c.artist
         binding.tvVenueCity.text = "${c.venue}, ${c.city}"
@@ -68,20 +70,30 @@ class ConcertDetailActivity : AppCompatActivity(), OnMapReadyCallback {
 
     private fun setupMap() {
         val mapFragment =
-            supportFragmentManager.findFragmentById(R.id.mapFragment) as SupportMapFragment
-        mapFragment.getMapAsync(this)
+            supportFragmentManager.findFragmentById(R.id.mapFragment) as? SupportMapFragment
+        mapFragment?.getMapAsync(this)
     }
 
-    override fun onMapReady(map: com.google.android.gms.maps.GoogleMap) {
+    override fun onMapReady(map: GoogleMap) {
         val c = concert ?: return
         val pos = LatLng(c.latitude, c.longitude)
-        // Put the marker on the specified location and name it after the venue.
-        map.addMarker(MarkerOptions().position(pos).title(c.venue))
+        // Put the marker on the venue coordinates and name it after the venue.
+        val marker = map.addMarker(
+            MarkerOptions()
+                .position(pos)
+                .title(c.venue)
+                .snippet(c.city)
+        )
+        marker?.showInfoWindow()
+        map.uiSettings.isZoomControlsEnabled = true
         map.moveCamera(CameraUpdateFactory.newLatLngZoom(pos, 15f))
     }
 
     private fun setupBuyForm() {
-        // The Buy button is enabled only once a valid quantity (> 0) is typed.
+        // The Buy button starts disabled and becomes enabled once a valid quantity (> 0) is typed.
+        binding.btnBuy.isEnabled = false
+        binding.btnBuy.alpha = 0.5f
+
         binding.etQuantity.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
                 val qty = s?.toString()?.trim()?.toIntOrNull()
@@ -98,33 +110,44 @@ class ConcertDetailActivity : AppCompatActivity(), OnMapReadyCallback {
     }
 
     private fun attemptBuy() {
-        val c = concert ?: return
+        val current = concert ?: return
+        val fresh = db.getConcertById(current.concertId) ?: return
+        concert = fresh
+
         val qtyText = binding.etQuantity.text.toString().trim()
 
-        // Validation: quantity filled.
+        // Validation: quantity must be filled.
         if (qtyText.isEmpty()) {
             toast("Quantity must be filled")
             return
         }
-        // Validation: quantity is a number greater than 0.
+        // Validation: quantity must be a number greater than 0.
         val qty = qtyText.toIntOrNull()
         if (qty == null || qty <= 0) {
             toast("Quantity must be a number greater than 0")
             return
         }
-        // Validation: quantity does not exceed available stock.
-        if (qty > c.stock) {
-            toast("Only ${c.stock} tickets left in stock")
+        // Validation: quantity must not exceed available ticket stock.
+        if (qty > fresh.stock) {
+            toast("Only ${fresh.stock} tickets left in stock")
             return
         }
 
-        // Insert transaction, decrement stock, show success.
         val userId = session.getUserId()
-        db.insertTransaction(userId, c.concertId, qty)
-        db.decrementStock(c.concertId, qty)
+        if (userId == -1) {
+            toast("Session expired. Please log in again")
+            return
+        }
 
-        // Refresh local concert to reflect the new stock.
-        concert = db.getConcertById(c.concertId)
+        // Atomically insert transaction and decrement concert stock.
+        val purchased = db.purchaseTickets(userId, fresh.concertId, qty)
+        if (!purchased) {
+            toast("Failed to complete purchase. Please check available stock")
+            return
+        }
+
+        // Refresh UI to reflect the updated stock.
+        concert = db.getConcertById(fresh.concertId)
         concert?.let { binding.tvStock.text = "Available: ${it.stock} tickets" }
         binding.etQuantity.text?.clear()
 
