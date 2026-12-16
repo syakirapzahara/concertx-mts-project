@@ -60,24 +60,31 @@ class HomeFragment : Fragment() {
 
         binding.progress.visibility = if (cached.isEmpty()) View.VISIBLE else View.GONE
 
-        // Always refresh from the web service and re-cache.
+        // Fetch from the web service using Volley and cache in SQLite.
         repo.fetchAndCacheConcerts(
+            tag = VOLLEY_TAG,
             onSuccess = { concerts ->
-                binding.progress.visibility = View.GONE
+                val b = _binding ?: return@fetchAndCacheConcerts
+                if (!isAdded) return@fetchAndCacheConcerts
+                b.progress.visibility = View.GONE
                 render(concerts)
             },
             onError = { message ->
-                binding.progress.visibility = View.GONE
-                if (cached.isEmpty()) {
-                    binding.tvEmpty.visibility = View.VISIBLE
+                val b = _binding ?: return@fetchAndCacheConcerts
+                if (!isAdded) return@fetchAndCacheConcerts
+                b.progress.visibility = View.GONE
+                if (db.getAllConcerts().isEmpty()) {
+                    b.tvEmpty.visibility = View.VISIBLE
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
                 }
-                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
             }
         )
     }
 
     private fun render(concerts: List<Concert>) {
-        binding.tvEmpty.visibility = if (concerts.isEmpty()) View.VISIBLE else View.GONE
+        val b = _binding ?: return
+        b.tvEmpty.visibility = if (concerts.isEmpty()) View.VISIBLE else View.GONE
+        b.rvConcerts.visibility = if (concerts.isEmpty()) View.GONE else View.VISIBLE
         adapter.update(concerts)
     }
 
@@ -95,7 +102,12 @@ class HomeFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        repo.cancelRequests(VOLLEY_TAG)
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val VOLLEY_TAG = "home_fragment_concerts"
     }
 }

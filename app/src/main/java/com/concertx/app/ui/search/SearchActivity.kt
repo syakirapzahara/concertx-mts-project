@@ -15,9 +15,9 @@ import com.concertx.app.ui.home.ConcertAdapter
 
 /**
  * Search Page.
- * Filters the locally cached concert data (SQLite) by title, artist or city as
+ * Filters the locally cached concert data (SQLite) by title, artist, or city as
  * the user types (case-insensitive, partial match) without re-fetching the API.
- * Reuses the Home Section's concert item layout/adapter. Shows an empty state
+ * Reuses the Home Section's concert item layout/adapter and shows "No concerts found"
  * when nothing matches.
  */
 class SearchActivity : AppCompatActivity() {
@@ -51,6 +51,11 @@ class SearchActivity : AppCompatActivity() {
         binding.etSearch.requestFocus()
     }
 
+    override fun onResume() {
+        super.onResume()
+        filter(binding.etSearch.text?.toString()?.trim().orEmpty())
+    }
+
     private fun filter(keyword: String) {
         val results = if (keyword.isEmpty()) {
             db.getAllConcerts()
@@ -62,7 +67,9 @@ class SearchActivity : AppCompatActivity() {
     }
 
     private fun updateEmptyState(count: Int) {
-        binding.tvEmpty.visibility = if (count == 0) View.VISIBLE else View.GONE
+        val isEmpty = count == 0
+        binding.tvEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        binding.rvResults.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
 
     private fun openDetail(concert: Concert) {

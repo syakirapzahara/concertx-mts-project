@@ -20,6 +20,7 @@ class ConcertRepository(private val context: Context) {
      * parse error, [onError] is called with a readable message.
      */
     fun fetchAndCacheConcerts(
+        tag: Any = REQUEST_TAG,
         onSuccess: (List<Concert>) -> Unit,
         onError: (String) -> Unit
     ) {
@@ -39,8 +40,15 @@ class ConcertRepository(private val context: Context) {
             { error ->
                 onError("Failed to load concerts: ${error.message ?: "network error"}")
             }
-        )
+        ).apply {
+            this.tag = tag
+        }
         VolleySingleton.getInstance(context).requestQueue.add(request)
+    }
+
+    /** Cancels any in-flight requests associated with [tag]. */
+    fun cancelRequests(tag: Any = REQUEST_TAG) {
+        VolleySingleton.getInstance(context).requestQueue.cancelAll(tag)
     }
 
     /** Parses the JSON array into Concert objects. */
@@ -69,6 +77,7 @@ class ConcertRepository(private val context: Context) {
     }
 
     companion object {
+        const val REQUEST_TAG = "concertx_fetch_concerts"
         const val CONCERTS_URL =
             "https://gist.githubusercontent.com/axelkrnwn/31139c9cfee4aca4acee3a36907a8c7e/raw/f4be1d6783d4331363e92b1bc450bf77259ea07c/concertx.json"
     }

@@ -33,9 +33,7 @@ class ConcertAdapter(
             tvVenue.text = concert.venue
             tvCity.text = concert.city
             tvDate.text = concert.date
-            ivPoster.setImageResource(
-                ImageResolver.posterResId(root.context, concert.image)
-            )
+            ImageResolver.loadPoster(ivPoster, concert.image)
             root.setOnClickListener { onClick(concert) }
         }
     }
