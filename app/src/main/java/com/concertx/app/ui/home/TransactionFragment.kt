@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
@@ -15,9 +16,10 @@ import com.concertx.app.model.TransactionItem
 
 /**
  * Transaction Section.
- * Lists the logged-in user's transactions. Each row supports updating the
- * quantity (with validation) and deleting (with a confirmation dialog). Shows
- * an empty-state message when the user has no transactions.
+ * Lists the logged-in user's transactions from SQLite. Each row supports
+ * updating the quantity (with inline field error validation) and deleting
+ * (with a confirmation dialog). Shows an empty-state message when the user
+ * has no transactions.
  */
 class TransactionFragment : Fragment() {
 
@@ -42,7 +44,7 @@ class TransactionFragment : Fragment() {
 
         adapter = TransactionAdapter(
             emptyList(),
-            onUpdate = { trx, qtyText -> updateTransaction(trx, qtyText) },
+            onUpdate = { trx, etQty -> updateTransaction(trx, etQty) },
             onDelete = { trx -> confirmDelete(trx) }
         )
         binding.rvTransactions.layoutManager = LinearLayoutManager(requireContext())
@@ -59,19 +61,24 @@ class TransactionFragment : Fragment() {
         adapter.update(list)
     }
 
-    private fun updateTransaction(trx: TransactionItem, qtyText: String) {
-        // Validation: quantity filled.
+    private fun updateTransaction(trx: TransactionItem, etQty: EditText) {
+        val qtyText = etQty.text.toString().trim()
+
+        // Validation: quantity must be filled (inline field error).
         if (qtyText.isEmpty()) {
-            toast("Quantity must be filled")
+            etQty.error = "Quantity must be filled"
+            etQty.requestFocus()
             return
         }
-        // Validation: quantity is a number greater than 0.
+        // Validation: quantity must be a number greater than 0 (inline field error).
         val qty = qtyText.toIntOrNull()
         if (qty == null || qty <= 0) {
-            toast("Quantity must be a number greater than 0")
+            etQty.error = "Quantity must be a number greater than 0"
+            etQty.requestFocus()
             return
         }
 
+        etQty.error = null
         db.updateTransactionQuantity(trx.transactionId, qty)
         toast("Transaction updated")
         loadTransactions()

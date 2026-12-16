@@ -11,6 +11,7 @@ import com.concertx.app.data.DatabaseHelper
 import com.concertx.app.data.SessionManager
 import com.concertx.app.databinding.FragmentProfileBinding
 import com.concertx.app.ui.auth.LoginActivity
+import com.concertx.app.util.OtpManager
 
 /**
  * Profile Section.
@@ -58,6 +59,7 @@ class ProfileFragment : Fragment() {
     }
 
     private fun doLogout() {
+        OtpManager.clear()
         session.clear()
         val intent = Intent(requireContext(), LoginActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK

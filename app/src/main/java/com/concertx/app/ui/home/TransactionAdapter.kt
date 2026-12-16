@@ -2,6 +2,7 @@ package com.concertx.app.ui.home
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.widget.EditText
 import androidx.recyclerview.widget.RecyclerView
 import com.concertx.app.databinding.ItemTransactionBinding
 import com.concertx.app.model.TransactionItem
@@ -9,12 +10,12 @@ import com.concertx.app.util.ImageResolver
 
 /**
  * RecyclerView adapter for the Transaction Section. Each row shows the
- * concert's poster, title, venue, date and the transaction quantity, plus an
+ * concert's poster, title, venue, date, and transaction quantity, plus an
  * EditText and Update/Delete buttons.
  */
 class TransactionAdapter(
     private var items: List<TransactionItem>,
-    private val onUpdate: (TransactionItem, String) -> Unit,
+    private val onUpdate: (TransactionItem, EditText) -> Unit,
     private val onDelete: (TransactionItem) -> Unit
 ) : RecyclerView.Adapter<TransactionAdapter.VH>() {
 
@@ -37,12 +38,10 @@ class TransactionAdapter(
             tvQty.text = "Quantity: ${trx.quantity}"
             etQty.setText(trx.quantity.toString())
             etQty.error = null
-            ivPoster.setImageResource(
-                ImageResolver.posterResId(root.context, trx.image)
-            )
+            ImageResolver.loadPoster(ivPoster, trx.image)
 
             btnUpdate.setOnClickListener {
-                onUpdate(trx, etQty.text.toString().trim())
+                onUpdate(trx, etQty)
             }
             btnDelete.setOnClickListener { onDelete(trx) }
         }
