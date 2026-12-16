@@ -3,18 +3,18 @@ package com.concertx.app.util
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.telephony.SmsManager
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 
 /**
  * Sends the OTP code to the user's registered phone number using the
- * Android SMS Manager API.
+ * Android SMS Manager API (compatible through Android SDK API 37).
  *
- * SEND_SMS is a dangerous permission; the caller is responsible for requesting
- * it at runtime. If the permission is not granted (for example on an emulator
- * without SMS), we fall back to showing the code in a Toast so the OTP flow
- * remains demonstrable, and return false so callers know a real SMS was not sent.
+ * SEND_SMS is a runtime permission requested by the caller. If permission is
+ * denied or the device has no telephony service, falls back to displaying the
+ * OTP in a Toast so the flow remains testable without crashing.
  */
 object SmsHelper {
 
@@ -35,8 +35,22 @@ object SmsHelper {
         }
 
         return try {
-            @Suppress("DEPRECATION")
-            val smsManager = SmsManager.getDefault()
+            val smsManager: SmsManager? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                context.getSystemService(SmsManager::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                SmsManager.getDefault()
+            }
+
+            if (smsManager == null) {
+                Toast.makeText(
+                    context,
+                    "SMS service unavailable. OTP (demo): $code",
+                    Toast.LENGTH_LONG
+                ).show()
+                return false
+            }
+
             smsManager.sendTextMessage(phoneNumber, null, message, null, null)
             true
         } catch (e: Exception) {

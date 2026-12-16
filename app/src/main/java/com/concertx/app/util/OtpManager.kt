@@ -5,13 +5,10 @@ import kotlin.random.Random
 /**
  * Generates and validates OTP codes.
  *
- * - A code is six random digits.
+ * - A code is six random digits (000000–999999).
  * - A code expires 3 minutes after it is sent.
  * - Resending is limited to a maximum of three attempts per login and the
- *   cooldown between resends is 30 seconds (enforced by the OTP screen).
- *
- * The current code and metadata are held in memory for the duration of a
- * login attempt, which is enough to authenticate within one session.
+ *   cooldown between resends is 30 seconds (enforced by OtpActivity).
  */
 object OtpManager {
 
@@ -19,14 +16,16 @@ object OtpManager {
     const val RESEND_COOLDOWN_MS = 30 * 1000L   // 30 seconds
     const val MAX_RESEND = 3
 
+    internal var nowProvider: () -> Long = { System.currentTimeMillis() }
+
     private var currentCode: String = ""
     private var generatedAt: Long = 0L
     private var resendCount: Int = 0
 
     /** Generates a fresh six-digit code and resets expiry. */
     fun generate(): String {
-        currentCode = (Random.nextInt(0, 1_000_000)).toString().padStart(6, '0')
-        generatedAt = System.currentTimeMillis()
+        currentCode = Random.nextInt(0, 1_000_000).toString().padStart(6, '0')
+        generatedAt = nowProvider()
         return currentCode
     }
 
@@ -49,9 +48,16 @@ object OtpManager {
     fun resendAttemptsLeft(): Int = (MAX_RESEND - resendCount).coerceAtLeast(0)
 
     fun isExpired(): Boolean =
-        System.currentTimeMillis() - generatedAt > EXPIRY_MS
+        currentCode.isEmpty() || (nowProvider() - generatedAt > EXPIRY_MS)
 
     /** True when [input] matches the current code and it has not expired. */
     fun isValid(input: String): Boolean =
-        input == currentCode && !isExpired()
+        currentCode.isNotEmpty() && input == currentCode && !isExpired()
+
+    /** Clears active OTP state after successful verification. */
+    fun clear() {
+        currentCode = ""
+        generatedAt = 0L
+        resendCount = 0
+    }
 }
