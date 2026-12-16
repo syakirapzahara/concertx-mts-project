@@ -12,7 +12,7 @@ import org.json.JSONArray
  */
 class ConcertRepository(private val context: Context) {
 
-    private val db = DatabaseHelper(context)
+    private val db = DatabaseHelper.getInstance(context)
 
     /**
      * Fetches the concert list from the web service, parses each object,

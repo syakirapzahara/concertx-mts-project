@@ -35,7 +35,7 @@ class ProfileFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        db = DatabaseHelper(requireContext())
+        db = DatabaseHelper.getInstance(requireContext())
         session = SessionManager(requireContext())
 
         val user = db.getUserById(session.getUserId())

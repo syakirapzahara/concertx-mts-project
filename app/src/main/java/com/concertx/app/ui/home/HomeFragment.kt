@@ -39,7 +39,7 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        db = DatabaseHelper(requireContext())
+        db = DatabaseHelper.getInstance(requireContext())
         repo = ConcertRepository(requireContext())
 
         adapter = ConcertAdapter(emptyList()) { concert -> openDetail(concert) }

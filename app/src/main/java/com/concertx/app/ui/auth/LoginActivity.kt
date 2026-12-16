@@ -43,11 +43,11 @@ class LoginActivity : AppCompatActivity() {
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        db = DatabaseHelper(this)
+        db = DatabaseHelper.getInstance(this)
         session = SessionManager(this)
 
-        // If a session already exists, skip straight to Home.
-        if (session.isLoggedIn()) {
+        // If a valid session already exists in SQLite, skip straight to Home.
+        if (session.hasValidSession(db)) {
             goHome()
             return
         }

@@ -38,7 +38,7 @@ class ConcertDetailActivity : AppCompatActivity(), OnMapReadyCallback {
         binding = ActivityConcertDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        db = DatabaseHelper(this)
+        db = DatabaseHelper.getInstance(this)
         session = SessionManager(this)
 
         val concertId = intent.getIntExtra(EXTRA_CONCERT_ID, -1)

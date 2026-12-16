@@ -31,7 +31,7 @@ class SearchActivity : AppCompatActivity() {
         binding = ActivitySearchBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        db = DatabaseHelper(this)
+        db = DatabaseHelper.getInstance(this)
 
         adapter = ConcertAdapter(db.getAllConcerts()) { concert -> openDetail(concert) }
         binding.rvResults.layoutManager = LinearLayoutManager(this)

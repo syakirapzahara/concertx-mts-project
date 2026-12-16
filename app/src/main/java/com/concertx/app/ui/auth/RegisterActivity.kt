@@ -22,7 +22,7 @@ class RegisterActivity : AppCompatActivity() {
         binding = ActivityRegisterBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        db = DatabaseHelper(this)
+        db = DatabaseHelper.getInstance(this)
 
         binding.btnRegister.setOnClickListener { attemptRegister() }
         binding.tvToLogin.setOnClickListener { finish() } // back to Login
