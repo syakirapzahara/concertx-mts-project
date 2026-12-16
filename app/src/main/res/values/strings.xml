@@ -1,0 +1,44 @@
+<resources>
+    <string name="app_name">ConcertX</string>
+
+    <!-- Google Maps API key. Paste your own key between the tags. -->
+    <string name="google_maps_key" translatable="false">YOUR_GOOGLE_MAPS_API_KEY</string>
+
+    <!-- Login -->
+    <string name="hint_username">Username</string>
+    <string name="hint_password">Password</string>
+    <string name="btn_login">Login</string>
+    <string name="to_register">Don\'t have an account? Register</string>
+
+    <!-- Register -->
+    <string name="hint_email">Email</string>
+    <string name="hint_phone">Phone Number</string>
+    <string name="btn_register">Register</string>
+    <string name="to_login">Already have an account? Login</string>
+
+    <!-- OTP -->
+    <string name="hint_otp">Enter OTP Code</string>
+    <string name="btn_submit">Submit</string>
+    <string name="resend_code">Resend Code</string>
+
+    <!-- Home -->
+    <string name="menu_home">Home</string>
+    <string name="menu_transaction">Transaction</string>
+    <string name="menu_profile">Profile</string>
+    <string name="search_hint">Search concerts…</string>
+    <string name="empty_transactions">You have no transactions yet.</string>
+    <string name="no_concerts_found">No concerts found</string>
+
+    <!-- Detail -->
+    <string name="hint_quantity">Quantity</string>
+    <string name="btn_buy">Buy Ticket</string>
+
+    <!-- Profile -->
+    <string name="btn_logout">Logout</string>
+
+    <!-- Common -->
+    <string name="btn_update">Update</string>
+    <string name="btn_delete">Delete</string>
+    <string name="cd_poster">Concert poster</string>
+    <string name="cd_search">Search</string>
+</resources>
